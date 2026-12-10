@@ -1,18 +1,15 @@
 """HTTP server: the phone panel, its JSON API, and the local-only editor.
 
 Security rules (see SECURITY.md):
-  * protected pages and API requests need the secret key (?k=...)
-  * non-loopback access is served only over TLS
+  * every API/page request needs the secret key (?k=...)
   * commands can only be created/changed through the editor, and the editor only answers
     to requests that come from this computer itself (127.0.0.1) with a localhost Host header
   * too many wrong keys from one device are blocked for a minute
 """
-import ipaddress
 import json
 import os
 import secrets
 import socket
-import ssl
 import sys
 import threading
 import time
@@ -26,7 +23,7 @@ from .icons import make_icon, manifest_json
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 STATIC_TYPES = {".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8",
-                ".svg": "image/svg+xml", ".png": "image/png"}
+                ".webm": "video/webm", ".svg": "image/svg+xml", ".png": "image/png"}
 MAX_BODY = 200_000
 FAIL_LIMIT, FAIL_WINDOW = 15, 60  # wrong keys per device per minute
 
@@ -46,38 +43,8 @@ def bonjour_name():
     return osal.backend().local_name(socket.gethostname().split(".")[0])
 
 
-def phone_urls(key, port, secure=False, lan_access=False):
-    if not secure or not lan_access:
-        return []
-    return ["https://%s:%d/?k=%s" % (lan_ip(), port, key),
-            "https://%s:%d/?k=%s" % (bonjour_name(), port, key)]
-
-
-def is_loopback_host(host):
-    if host.lower().rstrip(".") == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host.split("%", 1)[0]).is_loopback
-    except ValueError:
-        return False
-
-
-def listen_host(host, demo=False, tls_enabled=False):
-    host = host or ("127.0.0.1" if demo or not tls_enabled else "0.0.0.0")
-    if not is_loopback_host(host) and not tls_enabled:
-        raise ValueError("LAN access requires TLS. Provide --tls-cert and --tls-key, or bind to 127.0.0.1.")
-    return host
-
-
-def make_tls_context(cert_path, key_path):
-    if bool(cert_path) != bool(key_path):
-        raise ValueError("Both --tls-cert and --tls-key are required for TLS.")
-    if not cert_path:
-        return None
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.load_cert_chain(certfile=cert_path, keyfile=key_path)
-    return context
+def phone_urls(key, port):
+    return ["http://%s:%d/?k=%s" % (lan_ip(), port, key), "http://%s:%d/?k=%s" % (bonjour_name(), port, key)]
 
 
 def static_path(name):
@@ -101,9 +68,8 @@ def read_web(name):
 class App:
     """Everything a request handler needs."""
 
-    def __init__(self, key, port, store, state, actions, demo=False, tls_enabled=False, lan_access=False):
+    def __init__(self, key, port, store, state, actions, demo=False):
         self.key, self.port, self.store, self.state, self.actions, self.demo = key, port, store, state, actions, demo
-        self.tls_enabled, self.lan_access = tls_enabled, lan_access
         self._fails, self._fail_lock = {}, threading.Lock()
 
     def blocked(self, ip):
@@ -262,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, read_web("editor.html"), "text/html; charset=utf-8")
             with app.store.lock:
                 out = dict(app.store.config)
-            out["phone_urls"] = phone_urls(app.key, app.port, secure=app.tls_enabled, lan_access=app.lan_access)
+            out["phone_urls"] = phone_urls(app.key, app.port)
             out["starter"] = STARTER_SHORTCUTS
             out["demo"] = app.demo
             out["app_version"] = __version__

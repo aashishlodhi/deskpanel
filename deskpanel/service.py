@@ -18,7 +18,7 @@ LABEL = "com.deskpanel.agent"
 PLIST_PATH = os.path.expanduser("~/Library/LaunchAgents/%s.plist" % LABEL)
 UNIT_NAME = "deskpanel.service"
 UNIT_PATH = os.path.expanduser("~/.config/systemd/user/" + UNIT_NAME)
-PASS_ENV = ("DESKPANEL_HOME", "DESKPANEL_PORT", "DESKPANEL_HOST", "DESKPANEL_TLS_CERT", "DESKPANEL_TLS_KEY")
+PASS_ENV = ("DESKPANEL_HOME", "DESKPANEL_PORT")
 
 
 def startup_script_path():
@@ -63,20 +63,8 @@ def _run(cmd, timeout=20):
         return R()
 
 
-def _env(host=None, tls_cert=None, tls_key=None):
-    env = {k: os.environ[k] for k in PASS_ENV if k in os.environ}
-    for key, value in (("DESKPANEL_HOST", host), ("DESKPANEL_TLS_CERT", tls_cert),
-                       ("DESKPANEL_TLS_KEY", tls_key)):
-        if value is not None:
-            env[key] = value
-    return env
-
-
-def _systemd_quote(value):
-    value = str(value)
-    if "\n" in value or "\r" in value:
-        raise ValueError("environment values cannot contain line breaks")
-    return value.replace("\\", "\\\\").replace('"', '\\"')
+def _env():
+    return {k: os.environ[k] for k in PASS_ENV if k in os.environ}
 
 
 def copy_program(out=print):
@@ -136,7 +124,7 @@ def make_systemd_unit(python, workdir, keep_awake=True, env=None, which=shutil.w
     environment.update(env or {})
     lines = ["[Unit]", "Description=DeskPanel phone desk panel", "After=network-online.target", "",
              "[Service]", "ExecStart=" + exec_start, "WorkingDirectory=" + workdir, "Restart=always", "RestartSec=10"]
-    lines += ['Environment="%s=%s"' % (k, _systemd_quote(v)) for k, v in sorted(environment.items())]
+    lines += ['Environment="%s=%s"' % (k, v) for k, v in sorted(environment.items())]
     lines += ["", "[Install]", "WantedBy=default.target", ""]
     return "\n".join(lines)
 
@@ -249,10 +237,9 @@ def _start_windows():
         return False
 
 
-def install(port, keep_awake=True, out=print, host=None, tls_cert=None, tls_key=None):
+def install(port, keep_awake=True, out=print):
     root = copy_program(out)
     os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
-    env = _env(host, tls_cert, tls_key)
 
     if sys.platform == "darwin":
         uid = os.getuid()
@@ -264,7 +251,7 @@ def install(port, keep_awake=True, out=print, host=None, tls_cert=None, tls_key=
                 " then run --install again." % port)
             return 1
         with open(PLIST_PATH, "wb") as f:
-            f.write(make_plist(sys.executable, root, keep_awake, env))
+            f.write(make_plist(sys.executable, root, keep_awake, _env()))
         r = launchctl("bootstrap", "gui/%d" % uid, PLIST_PATH)
         if r.returncode != 0:
             r = launchctl("load", "-w", PLIST_PATH)
@@ -280,7 +267,7 @@ def install(port, keep_awake=True, out=print, host=None, tls_cert=None, tls_key=
         path = startup_script_path()
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(make_vbs(windowless_python(), root, keep_awake, env))
+            f.write(make_vbs(windowless_python(), root, keep_awake, _env()))
         if not _start_windows():
             out("Installed, but could not start it now. Sign out and in again, or run it with: python -m deskpanel")
             return 1
@@ -295,7 +282,7 @@ def install(port, keep_awake=True, out=print, host=None, tls_cert=None, tls_key=
             return 1
         os.makedirs(os.path.dirname(UNIT_PATH), exist_ok=True)
         with open(UNIT_PATH, "w", encoding="utf-8") as f:
-            f.write(make_systemd_unit(sys.executable, root, keep_awake, env))
+            f.write(make_systemd_unit(sys.executable, root, keep_awake, _env()))
         systemctl("daemon-reload")
         r = systemctl("enable", "--now", UNIT_NAME)
         if r.returncode != 0:

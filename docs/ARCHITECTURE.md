@@ -1,18 +1,16 @@
 # Architecture
 
 ```
-phone (HTTPS, ?k=secret) ──▶ deskpanel.server ──▶ actions ──▶ osal backend ──▶ subprocess / OS API (no shell)
+phone (Chrome) ──HTTP, ?k=secret──▶ deskpanel.server ──▶ actions ──▶ osal backend ──▶ subprocess / OS API (no shell)
                                         │
                       state ◀── system.Sampler thread (via the osal backend)
                       config ◀─ config.ConfigStore (JSON, hot-reload by mtime)
 ```
 
-The server uses HTTP on loopback by default. A non-loopback bind is rejected unless a TLS certificate and private key are configured.
-
 | Module | Role |
 |---|---|
 | `cli.py` | argument parsing and commands |
-| `server.py` | `ThreadingHTTPServer`; TLS, routing, auth, throttle, static whitelist, local-only editor |
+| `server.py` | `ThreadingHTTPServer`; routing, auth, throttle, static whitelist, local-only editor |
 | `actions.py` | turn a shortcut into an argv list and run it; rate limit; demo mode runs nothing |
 | `config.py` | schema, validation (`clean_config`), migration, atomic save with `.bak`, starter keys |
 | `system.py` | sampler thread + history for sparklines; delegates reading to the OS backend |

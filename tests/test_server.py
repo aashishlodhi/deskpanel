@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from deskpanel import config
 from deskpanel.actions import Actions
-from deskpanel.server import App, Handler, QuietServer, listen_host, make_tls_context, phone_urls
+from deskpanel.server import App, Handler, QuietServer
 from deskpanel.system import State
 
 KEY = "abc123abc123"
@@ -77,27 +77,6 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.get("/manifest.webmanifest?k=" + KEY)[0], 200)
         code, png = self.get("/icon-192.png?k=" + KEY)
         self.assertEqual((code, png[:4]), (200, b"\x89PNG"))
-
-    def test_phone_urls_are_never_plain_http(self):
-        self.assertEqual(phone_urls(KEY, 8080), [])
-        self.assertEqual(phone_urls(KEY, 8080, secure=True), [])
-        urls = phone_urls(KEY, 8080, secure=True, lan_access=True)
-        self.assertEqual(len(urls), 2)
-        self.assertTrue(all(url.startswith("https://") for url in urls))
-
-    def test_listener_requires_tls_outside_loopback(self):
-        self.assertEqual(listen_host(None), "127.0.0.1")
-        self.assertEqual(listen_host(None, tls_enabled=True), "0.0.0.0")
-        self.assertEqual(listen_host("localhost"), "localhost")
-        with self.assertRaisesRegex(ValueError, "requires TLS"):
-            listen_host("0.0.0.0")
-        with self.assertRaisesRegex(ValueError, "requires TLS"):
-            listen_host("192.168.1.5")
-
-    def test_tls_certificate_and_key_must_be_supplied_together(self):
-        self.assertIsNone(make_tls_context(None, None))
-        with self.assertRaisesRegex(ValueError, "Both --tls-cert and --tls-key"):
-            make_tls_context("certificate.pem", None)
 
 
 if __name__ == "__main__":
