@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest?k=__K__">
+<link rel="icon" href="/icon-192.png?k=__K__">
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/panel.css">
+<title>DeskPanel</title>
+</head>
+<body>
+<div id="app">
+  <nav id="rail" aria-label="Pages"></nav>
+  <main id="main">
+    <header id="bar">
+      <span id="dot" class="dot" title="Connection"></span>
+      <span id="host" class="mono">connecting</span>
+      <span class="sp"></span>
+      <span id="ptitle" class="k">Home</span>
+      <span class="sp"></span>
+      <span id="bat-mini" class="mono"></span>
+    </header>
+    <div id="pages">
+
+      <section class="page" id="pg-home">
+        <div class="home">
+          <div class="hero">
+            <div class="clock mono"><span id="hh">--:--</span><span id="ss">:--</span></div>
+            <div id="date" class="date"></div>
+            <div class="tags">
+              <span class="tag mono" id="t-up">up --</span>
+              <span class="tag mono" id="t-load">load --</span>
+            </div>
+            <div class="np" id="np"><span id="np-i"></span><span id="np-t">Nothing playing</span></div>
+          </div>
+          <div class="meters">
+            <div class="panel meter">
+              <div class="mh"><span class="k">CPU</span><span class="mv mono" id="h-cpu">--</span></div>
+              <div class="spark" id="h-cpu-s"></div>
+            </div>
+            <div class="panel meter">
+              <div class="mh"><span class="k">Memory</span><span class="mv mono" id="h-ram">--</span></div>
+              <div class="spark" id="h-ram-s"></div>
+            </div>
+            <div class="panel meter">
+              <div class="mh"><span class="k">Battery</span><span class="mv mono" id="h-bat">--</span></div>
+              <div class="bar3"><i id="h-bat-b"></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pg-system">
+        <div class="sysgrid">
+          <div class="panel">
+            <div class="mh"><span class="k">CPU</span><span class="sub mono" id="s-load"></span></div>
+            <div class="v mono" id="s-cpu">--</div>
+            <div class="spark tall" id="s-cpu-s"></div>
+          </div>
+          <div class="panel">
+            <div class="mh"><span class="k">Memory</span><span class="sub mono" id="s-ramsub"></span></div>
+            <div class="v mono" id="s-ram">--</div>
+            <div class="spark tall" id="s-ram-s"></div>
+          </div>
+          <div class="panel">
+            <div class="mh"><span class="k">Disk</span><span class="sub mono" id="s-disksub"></span></div>
+            <div class="v mono" id="s-disk">--</div>
+            <div class="bar3"><i id="s-disk-b"></i></div>
+          </div>
+          <div class="panel">
+            <div class="mh"><span class="k">Battery</span><span class="sub mono" id="s-batsub"></span></div>
+            <div class="v mono" id="s-bat">--</div>
+            <div class="bar3"><i id="s-bat-b"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pg-procs">
+        <div class="table" id="ptable"></div>
+      </section>
+
+      <section class="page" id="pg-keys">
+        <div id="keys"></div>
+      </section>
+
+      <section class="page" id="pg-music">
+        <div class="music panel">
+          <div class="art" id="m-art"></div>
+          <div class="mi">
+            <div class="k" id="m-app">Music</div>
+            <div class="mt" id="m-t">Nothing playing</div>
+            <div class="ma" id="m-a">Start Spotify or Music on your Mac</div>
+            <div class="ctl">
+              <button class="rb" data-m="prev" data-icon="prev" aria-label="Previous"></button>
+              <button class="rb pri" data-m="playpause" id="m-pp" data-icon="play" aria-label="Play or pause"></button>
+              <button class="rb" data-m="next" data-icon="next" aria-label="Next"></button>
+              <span class="gap"></span>
+              <button class="rb sm" data-s="voldown" data-icon="volume-down" aria-label="Volume down"></button>
+              <button class="rb sm" data-s="mute" data-icon="volume-off" aria-label="Mute"></button>
+              <button class="rb sm" data-s="volup" data-icon="volume-up" aria-label="Volume up"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pg-focus">
+        <div class="focus">
+          <div class="ringwrap">
+            <div class="ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="track" cx="60" cy="60" r="54"></circle>
+                <circle class="prog" id="ring" cx="60" cy="60" r="54"></circle>
+              </svg>
+              <div class="rt mono" id="f-time">25:00</div>
+            </div>
+          </div>
+          <div class="fside">
+            <div class="seg" id="seg">
+              <button data-mode="focus">Focus</button>
+              <button data-mode="short">Short</button>
+              <button data-mode="long">Long</button>
+            </div>
+            <div class="frow">
+              <button class="btn pri" id="f-start">Start</button>
+              <button class="btn" id="f-reset">Reset</button>
+            </div>
+            <div class="sub mono" id="f-count"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pg-world">
+        <div class="wlist" id="world"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+<script src="/static/icons.js"></script>
+<script src="/static/panel.js"></script>
+</body>
+</html>

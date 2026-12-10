@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deskpanel"
+dynamic = ["version"]
+description = "Turn a spare phone into a desk panel for your Mac, Windows or Linux computer: stats, shortcuts, music, focus timer. Zero dependencies."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+keywords = ["macos", "windows", "linux", "dashboard", "phone", "shortcuts", "desk", "pomodoro", "homelab"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/aashishlodhi/deskpanel"
+Issues = "https://github.com/aashishlodhi/deskpanel/issues"
+Changelog = "https://github.com/aashishlodhi/deskpanel/blob/main/CHANGELOG.md"
+Discussions = "https://github.com/aashishlodhi/deskpanel/discussions"
+Security = "https://github.com/aashishlodhi/deskpanel/security"
+Source = "https://github.com/aashishlodhi/deskpanel"
+
+[project.scripts]
+deskpanel = "deskpanel.cli:main"
+
+[project.optional-dependencies]
+dev = ["ruff>=0.11"]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["deskpanel", "deskpanel.osal"]
+namespaces = false
+
+[tool.setuptools.dynamic]
+version = { attr = "deskpanel.__version__" }
+
+[tool.setuptools.package-data]
+deskpanel = ["web/*"]
+
+[tool.ruff]
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

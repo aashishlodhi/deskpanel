@@ -1,0 +1,44 @@
+# Repository setup and releases
+
+## First-time GitHub setup (once)
+
+The canonical project URL is `https://github.com/aashishlodhi/deskpanel`. Do not replace it with a username placeholder.
+
+The public repository should use this description: **Turn a spare phone into a desk panel for your Mac.** Set topics to `macos`, `dashboard`, `phone`, `python`, `shortcuts`, `pomodoro`, `homelab`, and `zero-dependencies`. Enable Discussions and private vulnerability reporting in repository settings; Issues are already enabled. Upload `docs/social-preview.png` as the social preview. Protect `main` by requiring pull requests and the passing CI matrix checks, and disallow force pushes and branch deletion.
+
+The CI workflow runs on pushes to `main` and pull requests, with Ubuntu, macOS and Windows jobs. Configure branch protection only after the workflow has run and GitHub shows its check names. The local project directory must be initialized and pushed by an authorized maintainer; no remote changes are performed by local checks.
+
+Installers should be tested on clean operating-system installations. Do not pipe remote scripts during validation. Their documented end-user commands are:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.sh | bash
+```
+
+```powershell
+irm https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.ps1 | iex
+```
+
+## Cutting a release
+
+1. Update `__version__` in `deskpanel/__init__.py` and add a matching section to `CHANGELOG.md`.
+2. Install development tools and run `make check`. Verify a local package install and build:
+   ```bash
+   python3 -m pip install -e ".[dev]"
+   python3 -m pip install build
+   python3 -m build --sdist --wheel
+   ```
+3. Commit the changes. When ready and explicitly approved, create and push a version tag matching `__version__`, for example:
+   ```bash
+   git tag v1.0.0
+   git push origin main
+   git push origin v1.0.0
+   ```
+4. The `release` workflow runs checks, verifies the tag matches the package version, builds the sdist and wheel, and creates a GitHub Release with automatically generated notes.
+
+## Optional: PyPI
+
+The package is already `pip`-installable (`pip install .`, console script `deskpanel`). To publish, create a PyPI project, add a Trusted Publisher for this repo, and add a `pypa/gh-action-pypi-publish` step to `release.yml`. The name `deskpanel` may be taken; check before announcing `pipx install`.
+
+## Regenerating screenshots
+
+Run `python3 -m deskpanel --demo --port 8099` and capture with Playwright at 780x360 (see CONTRIBUTING). Update `docs/screenshots/` and `docs/demo.gif` when the UI changes.

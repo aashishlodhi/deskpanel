@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeskPanel Editor</title>
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/editor.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>DeskPanel</b> <span class="mono" id="ver"></span></div>
+  <div class="sp"></div>
+  <span id="status" class="mono"></span>
+  <button class="btn" id="addstarter">Add missing starter keys</button>
+  <button class="btn pri" id="save">Save</button>
+</header>
+<div class="wrap">
+  <section class="card">
+    <h2 class="k">Phone address</h2>
+    <p class="hint">Type it once in Chrome on the phone, then Add to Home screen. It never changes.</p>
+    <div id="urls"></div>
+  </section>
+  <section class="card">
+    <h2 class="k">Settings</h2>
+    <div class="form" id="settings">
+      <label>Theme<select id="s-theme"><option>dark</option><option>amoled</option><option>light</option></select></label>
+      <label>Accent<input id="s-accent" type="color"></label>
+      <label>Open links in<input id="s-browser" placeholder="default browser, or Safari"></label>
+      <label>24-hour clock<input id="s-24" type="checkbox"></label>
+      <label>Back to Home after (s, 0 = off)<input id="s-idle" type="number" min="0" max="3600"></label>
+      <label>Focus (min)<input id="s-focus" type="number" min="1" max="180"></label>
+      <label>Short break (min)<input id="s-short" type="number" min="1" max="60"></label>
+      <label>Long break (min)<input id="s-long" type="number" min="1" max="120"></label>
+    </div>
+  </section>
+  <section class="card">
+    <div class="rowh"><h2 class="k">Shortcut keys</h2><button class="btn" id="add">+ New key</button></div>
+    <p class="hint">Types: <b>app</b> opens an app, <b>url</b> opens a website, <b>cmd</b> runs one command (no shell), <b>sys</b> does a system action (mute, lock, sleep…), <b>osa</b> runs AppleScript (macOS only). Icon: a built-in name, 1-3 letters, or an emoji.</p>
+    <div id="rows"></div>
+  </section>
+  <section class="card">
+    <h2 class="k">World clocks</h2>
+    <p class="hint">One per line: <span class="mono">Name, Region/City</span> (IANA timezone, e.g. <span class="mono">London, Europe/London</span>)</p>
+    <textarea id="world" rows="5" spellcheck="false"></textarea>
+  </section>
+  <div id="errors"></div>
+</div>
+<datalist id="icons"></datalist>
+<script src="/static/icons.js"></script>
+<script src="/static/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.ruff_cache/
+build/
+dist/
+deskpanel.key
+deskpanel.json
+deskpanel.json.bak
+.DS_Store
