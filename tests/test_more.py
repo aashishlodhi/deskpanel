@@ -181,8 +181,9 @@ class ServerSecurityTests(unittest.TestCase):
                               headers={"Content-Type": "application/json"})
         self.assertEqual(code, 400)
         self.assertIn("errors", json.loads(body))
-        self.assertEqual(self.req("POST", "/api/admin/config?k=" + KEY, body=b"x" * 300000,
-                                  headers={"Content-Type": "application/json"})[0], 400)
+        # The handler rejects from Content-Length before reading an oversized body.
+        self.assertEqual(self.req("POST", "/api/admin/config?k=" + KEY,
+                                  headers={"Content-Type": "application/json", "Content-Length": "300000"})[0], 400)
 
     def test_admin_post_roundtrip(self):
         cfg = json.loads(self.req("GET", "/api/admin/config?k=" + KEY)[1])
