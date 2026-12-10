@@ -7,7 +7,8 @@ import tempfile
 
 from . import __version__, config, osal, service
 from .actions import Actions
-from .server import App, Handler, QuietServer, bonjour_name, lan_ip, phone_urls
+from .server import (App, Handler, QuietServer, bonjour_name, is_loopback_host, lan_ip, listen_host,
+                     make_tls_context, phone_urls)
 from .system import Sampler, State
 
 DEFAULT_PORT = 8080
@@ -30,7 +31,12 @@ def build_parser():
     p.add_argument("--version", action="version", version="DeskPanel " + __version__)
     g = p.add_argument_group("run")
     g.add_argument("--port", type=int, help="port to listen on (default %d, or $DESKPANEL_PORT)" % DEFAULT_PORT)
-    g.add_argument("--host", default=None, help="address to listen on (default 0.0.0.0; 127.0.0.1 with --demo)")
+    g.add_argument("--host", default=os.environ.get("DESKPANEL_HOST"),
+                   help="address to listen on (loopback without TLS; all interfaces with TLS)")
+    g.add_argument("--tls-cert", default=os.environ.get("DESKPANEL_TLS_CERT"),
+                   help="TLS certificate PEM file (required for LAN access)")
+    g.add_argument("--tls-key", default=os.environ.get("DESKPANEL_TLS_KEY"),
+                   help="TLS private key PEM file (required for LAN access)")
     g.add_argument("--demo", action="store_true",
                    help="try it with fake data: no real stats, no commands run, nothing saved to your settings")
     g = p.add_argument_group("run at login (macOS, Linux, Windows)")
@@ -53,17 +59,39 @@ def build_parser():
     return p
 
 
-def banner(key, port, store_path, demo=False):
-    urls = phone_urls(key, port)
+def _connection_options(args):
+    context = make_tls_context(args.tls_cert, args.tls_key)
+    host = listen_host(args.host, demo=args.demo, tls_enabled=context is not None)
+    return context, host, context is not None and not is_loopback_host(host)
+
+
+def _print_addresses(key, port, tls_enabled, lan_access):
+    urls = phone_urls(key, port, secure=tls_enabled, lan_access=lan_access)
+    if urls:
+        for url in urls:
+            print("   ", url)
+    else:
+        print("    LAN phone access is disabled. Configure a trusted TLS certificate and key.")
+
+
+def banner(key, port, store_path, demo=False, tls_enabled=False, lan_access=False):
+    urls = phone_urls(key, port, secure=tls_enabled, lan_access=lan_access)
     print()
     print("  DeskPanel %s%s" % (__version__, "  (demo: fake data, nothing is executed)" if demo else ""))
     print("  " + "-" * 60)
-    print("  Phone    " + urls[0])
-    print("           " + urls[1])
-    print("  Editor   http://127.0.0.1:%d/edit?k=%s   (opens only on this computer)" % (port, key))
+    if urls:
+        print("  Phone    " + urls[0])
+        print("           " + urls[1])
+    else:
+        print("  Phone    LAN access disabled (configure a trusted TLS certificate and key)")
+    scheme = "https" if tls_enabled else "http"
+    print("  Editor   %s://127.0.0.1:%d/edit?k=%s   (opens only on this computer)" % (scheme, port, key))
     print("  Data     " + store_path)
     print()
-    print("  The address never changes. Anyone who has it can press your shortcuts. Ctrl+C to stop.")
+    if urls:
+        print("  Anyone with a phone address can press your shortcuts. Ctrl+C to stop.")
+    else:
+        print("  HTTP is restricted to this computer. Ctrl+C to stop.")
     print()
 
 
@@ -85,6 +113,11 @@ def _setup_output():
 def serve(args):
     _setup_output()
     port = _port(args)
+    try:
+        tls_context, host, lan_access = _connection_options(args)
+    except (OSError, ValueError) as e:
+        print("Could not configure secure access: %s" % e)
+        return 2
     if args.demo and "DESKPANEL_HOME" not in os.environ:
         os.environ["DESKPANEL_HOME"] = tempfile.mkdtemp(prefix="deskpanel-demo-")
     key = os.environ.get("DESKPANEL_KEY") or config.load_key(config.key_path())
@@ -93,17 +126,22 @@ def serve(args):
     state = State()
     state.update(cfgv=store.version)
     sampler = Sampler(state, store, demo=args.demo)
-    sampler.start()
-    app = App(key, port, store, state, Actions(store, state, demo=args.demo), demo=args.demo)
-    host = args.host or ("127.0.0.1" if args.demo else "0.0.0.0")
+    app = App(key, port, store, state, Actions(store, state, demo=args.demo), demo=args.demo,
+              tls_enabled=tls_context is not None, lan_access=lan_access)
+    srv = None
     try:
         srv = QuietServer((host, port), Handler)
+        if tls_context is not None:
+            srv.socket = tls_context.wrap_socket(srv.socket, server_side=True)
     except OSError as e:
+        if srv is not None:
+            srv.server_close()
         print("Could not start on port %d: %s" % (port, e))
         print("Is DeskPanel already running (maybe installed to start at login)? Try:  python3 -m deskpanel --url")
         return 1
     srv.app = app
-    banner(key, port, config.data_dir(), args.demo)
+    sampler.start()
+    banner(key, port, config.data_dir(), args.demo, tls_context is not None, lan_access)
     if os.environ.get("DESKPANEL_KEEP_AWAKE") == "1":
         osal.backend().keep_awake()
     try:
@@ -124,20 +162,34 @@ def serve(args):
 
 
 def cmd_url(args):
+    try:
+        context, _host, lan_access = _connection_options(args)
+    except (OSError, ValueError) as e:
+        print("Could not configure secure access: %s" % e)
+        return 2
     key = os.environ.get("DESKPANEL_KEY") or config.load_key(config.key_path())
     port = _port(args)
-    print("Phone address (type it once, then Add to Home screen):")
-    for u in phone_urls(key, port):
-        print("   ", u)
-    print("Editor (open on this computer):  http://127.0.0.1:%d/edit?k=%s" % (port, key))
+    urls = phone_urls(key, port, secure=context is not None, lan_access=lan_access)
+    if urls:
+        print("Phone address (type it once, then Add to Home screen):")
+        for url in urls:
+            print("   ", url)
+    else:
+        print("LAN phone access is disabled. Configure a trusted TLS certificate and key.")
+    scheme = "https" if context else "http"
+    print("Editor (open on this computer):  %s://127.0.0.1:%d/edit?k=%s" % (scheme, port, key))
     return 0
 
 
 def cmd_new_key(args):
+    try:
+        context, _host, lan_access = _connection_options(args)
+    except (OSError, ValueError) as e:
+        print("Could not configure secure access: %s" % e)
+        return 2
     k = config.new_key(config.key_path())
     print("New key saved. The old phone address no longer works. New addresses:")
-    for u in phone_urls(k, _port(args)):
-        print("   ", u)
+    _print_addresses(k, _port(args), context is not None, lan_access)
     if service.is_installed():
         print("The background copy was restarted with the new key." if service.restart()
               else "Restart the background copy:  python3 -m deskpanel --install")
@@ -210,16 +262,26 @@ def cmd_doctor(args):
 def main(argv=None):
     args = build_parser().parse_args(argv)
     if args.install:
-        rc = service.install(_port(args), keep_awake=not args.no_caffeinate)
+        try:
+            tls_context, host, lan_access = _connection_options(args)
+        except (OSError, ValueError) as e:
+            print("Could not configure secure access: %s" % e)
+            return 2
+        rc = service.install(_port(args), keep_awake=not args.no_caffeinate, host=host,
+                             tls_cert=args.tls_cert, tls_key=args.tls_key)
         if rc == 0:
             key = config.load_key(config.key_path())
             print("\nDeskPanel is installed. It starts by itself every time you log in; no terminal window needed.")
             print("Settings and key: " + config.data_dir())
             print("Log file:         " + service.LOG_PATH)
-            print("\nPhone address (type it once, then Add to Home screen):")
-            for u in phone_urls(key, _port(args)):
-                print("   ", u)
-            print("Editor (open on this computer):  http://127.0.0.1:%d/edit?k=%s" % (_port(args), key))
+            if lan_access:
+                print("\nPhone address (type it once, then Add to Home screen):")
+            else:
+                print("\nPhone address:")
+            _print_addresses(key, _port(args), tls_context is not None, lan_access)
+            scheme = "https" if tls_context else "http"
+            print("Editor (open on this computer):  %s://127.0.0.1:%d/edit?k=%s" %
+                  (scheme, _port(args), key))
             print("\nShow the addresses again any time:  python3 -m deskpanel --url   (from the install folder)")
             print("Undo:                               python3 -m deskpanel --uninstall")
             if not args.no_caffeinate and osal.backend().awake_note:

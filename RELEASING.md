@@ -8,19 +8,11 @@ The public repository should use this description: **Turn a spare phone into a d
 
 The CI workflow runs on pushes to `main` and pull requests, with Ubuntu, macOS and Windows jobs. Configure branch protection only after the workflow has run and GitHub shows its check names. The local project directory must be initialized and pushed by an authorized maintainer; no remote changes are performed by local checks.
 
-Installers should be tested on clean operating-system installations. Do not pipe remote scripts during validation. Their documented end-user commands are:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.sh | bash
-```
-
-```powershell
-irm https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.ps1 | iex
-```
+Installers should be tested on clean operating-system installations. `setup.sh` and `setup.ps1` require a reviewed local checkout and copy only its package; neither downloads source code. Do not pipe remote scripts to a shell. The README documents cloning and running the local installer or installing the package directly.
 
 ## Cutting a release
 
-1. Update `__version__` in `deskpanel/__init__.py` and add a matching section to `CHANGELOG.md`.
+1. Update `__version__` in `deskpanel/__init__.py` and add a matching section to `CHANGELOG.md`. Changes made after an existing tag require a new version before PyPI publication; do not republish v1.0.0.
 2. Install development tools and run `make check`. Verify a local package install and build:
    ```bash
    python3 -m pip install -e ".[dev]"

@@ -227,27 +227,43 @@ class ServerSecurityTests(unittest.TestCase):
 class ServiceTests(unittest.TestCase):
     def test_plist_valid_with_and_without_caffeinate(self):
         for keep in (True, False):
-            x = service.make_plist("/usr/bin/python3", "/tmp/work", keep, {"DESKPANEL_PORT": "8080"})
+            x = service.make_plist("/usr/bin/python3", "/tmp/work", keep, {
+                "DESKPANEL_PORT": "8080", "DESKPANEL_TLS_CERT": "/home/user/cert.pem",
+                "DESKPANEL_TLS_KEY": "/home/user/key.pem",
+            })
             d = plistlib.loads(x if isinstance(x, bytes) else x.encode())
             self.assertEqual(d["Label"], "com.deskpanel.agent")
             self.assertTrue(d["RunAtLoad"])
             self.assertEqual(d["ProgramArguments"][-2:], ["-m", "deskpanel"])
             self.assertEqual(d["ProgramArguments"][0] == "/usr/bin/caffeinate", keep)
+            self.assertEqual(d["EnvironmentVariables"]["DESKPANEL_TLS_CERT"], "/home/user/cert.pem")
 
 
 class ServiceFilesTests(unittest.TestCase):
     def test_systemd_unit(self):
-        u = service.make_systemd_unit("/usr/bin/python3", "/home/u/app", True, {"DESKPANEL_PORT": "9000"}, which=lambda n: "/usr/bin/" + n)
+        u = service.make_systemd_unit("/usr/bin/python3", "/home/u/app", True, {
+            "DESKPANEL_PORT": "9000", "DESKPANEL_TLS_CERT": "/home/u/cert.pem",
+            "DESKPANEL_TLS_KEY": "/home/u/key.pem",
+        }, which=lambda n: "/usr/bin/" + n)
         self.assertIn("ExecStart=systemd-inhibit --what=idle:sleep", u)
         self.assertIn("/usr/bin/python3 -m deskpanel", u)
         self.assertIn("WantedBy=default.target", u)
         self.assertIn('Environment="DESKPANEL_PORT=9000"', u)
+        self.assertIn('Environment="DESKPANEL_TLS_KEY=/home/u/key.pem"', u)
+        secure = service.make_systemd_unit("/usr/bin/python3", "/x", False, {
+            "DESKPANEL_TLS_CERT": '/home/user/cert "one".pem',
+        }, which=lambda n: None)
+        self.assertIn('Environment="DESKPANEL_TLS_CERT=/home/user/cert \\"one\\".pem"', secure)
         plain = service.make_systemd_unit("/usr/bin/python3", "/x", False, which=lambda n: None)
         self.assertIn("ExecStart=/usr/bin/python3 -m deskpanel", plain)
 
     def test_windows_launcher_script(self):
-        v = service.make_vbs(r"C:\Python\pythonw.exe", r"C:\Users\a b\app", True, {"DESKPANEL_PORT": "9000"})
+        v = service.make_vbs(r"C:\Python\pythonw.exe", r"C:\Users\a b\app", True, {
+            "DESKPANEL_PORT": "9000", "DESKPANEL_TLS_CERT": r"C:\Users\a b\cert.pem",
+            "DESKPANEL_TLS_KEY": r"C:\Users\a b\key.pem",
+        })
         self.assertIn('CreateObject("WScript.Shell")', v)
+        self.assertIn(r'DESKPANEL_TLS_CERT") = "C:\Users\a b\cert.pem"', v)
         self.assertIn('PYTHONPATH") = "C:\\Users\\a b\\app"', v)
         self.assertIn('DESKPANEL_KEEP_AWAKE', v)
         self.assertIn('sh.Run """C:\\Python\\pythonw.exe"" -m deskpanel", 0, False', v)

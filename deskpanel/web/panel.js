@@ -60,23 +60,21 @@
   });
 
   /* ---- screen awake + fullscreen ---- */
-  var wl = null, awakeOn = false, vid = null;
+  var wl = null, awakeOn = false;
   function setAwakeUI() { $('awake').classList.toggle('on', awakeOn); }
+  function wakeLockUnavailable() {
+    awakeOn = false;
+    try { localStorage.setItem('dp.awake', '0'); } catch (e) {}
+    setAwakeUI();
+    toast('Screen wake lock unavailable');
+  }
   function acquire() {
     if (!awakeOn) return;
-    if ('wakeLock' in navigator) {
-      navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); })
-        .catch(function () { silentVideo(); });
-    } else silentVideo();
-  }
-  function silentVideo() {
-    if (vid) return;
-    vid = document.createElement('video');
-    vid.src = '/static/nosleep.webm?k=' + encodeURIComponent(KEY);
-    vid.loop = true; vid.muted = true; vid.setAttribute('playsinline', '');
-    vid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none';
-    document.body.appendChild(vid);
-    vid.play().catch(function () {});
+    if (!('wakeLock' in navigator)) return wakeLockUnavailable();
+    navigator.wakeLock.request('screen').then(function (l) {
+      wl = l;
+      l.addEventListener('release', function () { wl = null; });
+    }).catch(wakeLockUnavailable);
   }
   function toggleAwake() {
     awakeOn = !awakeOn;
@@ -84,7 +82,6 @@
     if (awakeOn) { acquire(); toast('Screen stays on'); }
     else {
       if (wl) { wl.release(); wl = null; }
-      if (vid) { vid.pause(); vid.remove(); vid = null; }
       toast('Screen may sleep');
     }
     setAwakeUI();

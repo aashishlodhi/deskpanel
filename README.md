@@ -32,36 +32,38 @@ An old phone on your desk is a perfect second screen, but most dashboards need a
 - **Music**: play/pause/next/previous for Spotify and Music, volume and mute
 - **Focus**: Pomodoro timer with a chime; **World**: clocks with offsets and day/night
 - **Themes**: dark, AMOLED black, light, any accent colour
-- **Keeps the phone awake** (Wake Lock, with a fallback), installable fullscreen web app
-- **Starts at login** with no Terminal window; fixed address that never changes
+- **Keeps the phone awake** (browser Wake Lock API), installable fullscreen web app
+- **Starts at login** with no Terminal window; access details are available with `--url`
 - **Local editor** to customise everything, or edit one JSON file
 - Safe by default: see [SECURITY.md](SECURITY.md)
 
 ## Install
 
-**macOS or Linux**
-```bash
-curl -fsSL https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.sh | bash
-```
-
-**Windows** (PowerShell)
-```powershell
-irm https://raw.githubusercontent.com/aashishlodhi/deskpanel/main/setup.ps1 | iex
-```
-
-Both install a login item, so DeskPanel starts by itself and no terminal window stays open. Prefer to read the script first? [setup.sh](setup.sh) and [setup.ps1](setup.ps1) are short. Or install by hand:
+Clone and install the package:
 
 ```bash
 git clone https://github.com/aashishlodhi/deskpanel && cd deskpanel
+python3 -m pip install .
 python3 -m deskpanel --demo      # look around with fake data (nothing is executed)
-python3 -m deskpanel --install   # start at login
-python3 -m deskpanel --url       # print the phone address
 ```
-(on Windows use `python` or `py -3` instead of `python3`)
+(On Windows, use `py -3` instead of `python3`.)
 
-Requires Python 3.9+. macOS: `xcode-select --install`. Windows: python.org or the Microsoft Store. Windows will ask about the firewall the first time: allow **Private networks**.
+Requires Python 3.9+. macOS: `xcode-select --install`. Windows: python.org or the Microsoft Store. On Windows, allow Python through the firewall for **Private networks** when prompted.
 
 On Windows, the PowerShell installer adds the `tzdata` package needed to validate IANA world-clock time zones. For a manual install, run `py -3 -m pip install .` from the project directory first; this installs `tzdata` automatically on Windows.
+
+To copy the package into the user data directory and install it to start at login, run `./setup.sh` from the clone on macOS/Linux or `.\setup.ps1` from the clone in PowerShell. These scripts require a local checkout and do not download or execute remote source code.
+
+### Secure phone access
+
+DeskPanel serves HTTP on loopback by default. LAN access is disabled unless you configure TLS with a certificate and private key:
+
+```bash
+python3 -m deskpanel --tls-cert /path/to/fullchain.pem --tls-key /path/to/private-key.pem --install
+python3 -m deskpanel --tls-cert /path/to/fullchain.pem --tls-key /path/to/private-key.pem --url
+```
+
+Use a certificate issued by a certificate authority trusted by the phone. Its subject alternative names must cover the computer's LAN IP and Bonjour name; include `localhost` and `127.0.0.1` if you want to open the editor locally in an HTTPS browser. Keep the private key readable only by your user. The TLS paths are stored in the login-item configuration. Without TLS, DeskPanel refuses non-loopback binds. Do not bypass certificate warnings on the phone.
 
 ## What works where
 
@@ -83,13 +85,13 @@ Run `python3 -m deskpanel --doctor` to see which helper programs your system is 
 ## Set up the phone
 
 1. Put the phone on the same Wi-Fi as the computer.
-2. Type the address from `--url` into Chrome on the phone (it contains your private key and never changes).
+2. With TLS configured, type an HTTPS address from `--url` into Chrome on the phone (it contains your private key and remains stable while the computer's network address is unchanged).
 3. Chrome menu → **Add to Home screen**. Open it from there for fullscreen.
-4. Tap the sun icon to keep the screen on. On Android also enable *Developer options → Stay awake* while charging.
+4. Tap the sun icon to request the browser Wake Lock API. On Android also enable *Developer options → Stay awake* while charging.
 
 ## Customise
 
-Open the editor **on the computer**: `http://127.0.0.1:8080/edit?k=YOUR_KEY` (the address is printed by `--url`).
+Open the editor **on the computer** at the address printed by `--url` (HTTP for loopback-only mode, HTTPS when TLS is configured).
 
 ```bash
 # add a website key from the command line
@@ -112,11 +114,12 @@ Settings are stored locally under the platform's standard application-data direc
 | `--add-url LABEL URL` | add a website key |
 | `--reset-config` | restore starter keys (keeps a `.bak`) |
 | `--doctor` | diagnose your setup |
-| `--port N` / `--host H` | change port / interface |
+| `--port N` / `--host H` | change port / interface (non-loopback hosts require TLS) |
+| `--tls-cert FILE` / `--tls-key FILE` | enable TLS for LAN access |
 
 ## Security in one paragraph
 
-The phone sends only a shortcut id. Commands live on the computer and run without a shell. Every request needs the secret key; wrong guesses are throttled. The editor answers only on the computer itself. Traffic is plain HTTP on your local network, so use a network you trust and never expose the port to the internet. Full model: [SECURITY.md](SECURITY.md).
+The phone sends only a shortcut id. Commands live on the computer and run without a shell. Protected dashboard/API routes require the secret key; wrong guesses are throttled. Non-loopback access requires TLS. The editor answers only on the computer itself. Full model: [SECURITY.md](SECURITY.md).
 
 ## Status and honesty
 
