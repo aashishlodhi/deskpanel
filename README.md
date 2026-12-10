@@ -39,20 +39,31 @@ An old phone on your desk is a perfect second screen, but most dashboards need a
 
 ## Install
 
-Clone and install the package:
+The simplest install uses the included script from a local checkout. It does not install into system Python or run `pip`:
 
+**macOS or Linux**
 ```bash
-git clone https://github.com/aashishlodhi/deskpanel && cd deskpanel
-python3 -m pip install .
-python3 -m deskpanel --demo      # look around with fake data (nothing is executed)
+git clone https://github.com/aashishlodhi/deskpanel
+cd deskpanel
+python3 -m deskpanel --demo      # optional: preview with fake data
+./setup.sh                       # copies DeskPanel and installs it at login
 ```
-(On Windows, use `py -3` instead of `python3`.)
+
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/aashishlodhi/deskpanel
+Set-Location deskpanel
+.\setup.ps1                      # copies DeskPanel and installs it at login
+py -3 -m deskpanel --demo --port 8081  # optional: preview with fake data
+```
 
 Requires Python 3.9+. macOS: `xcode-select --install`. Windows: python.org or the Microsoft Store. On Windows, allow Python through the firewall for **Private networks** when prompted.
 
-On Windows, the PowerShell installer adds the `tzdata` package needed to validate IANA world-clock time zones. For a manual install, run `py -3 -m pip install .` from the project directory first; this installs `tzdata` automatically on Windows.
+The Windows installer also installs `tzdata`, which Python needs for IANA time-zone validation. The setup scripts require a local checkout and do not download or execute remote source code.
 
-To copy the package into the user data directory and install it to start at login, run `./setup.sh` from the clone on macOS/Linux or `.\setup.ps1` from the clone in PowerShell. These scripts require a local checkout and do not download or execute remote source code.
+The setup scripts initially bind to this computer only. To connect a phone over your LAN, configure TLS as described below, then rerun the `--install` command with your certificate and key.
+
+**Homebrew Python users:** avoid `python3 -m pip install .` against the system-managed interpreter. Homebrew marks it as externally managed (PEP 668), so pip correctly refuses to modify it. Use the setup script above, or install through a virtual environment as shown under [Development and testing](#development-and-testing). Do not use `--break-system-packages`.
 
 ### Secure phone access
 
@@ -134,11 +145,21 @@ Run `python3 -m deskpanel --doctor` first. The [troubleshooting guide](docs/TROU
 Python 3.9+ and Node.js are needed for the full check. From a clone, install the development-only linter and the local package:
 
 ```bash
-python3 -m pip install -e ".[dev]"
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
 make check
 ```
 
-`make check` runs Ruff, the unit tests, Python syntax compilation and JavaScript syntax checks. On Windows, run `py -3 -m pip install -e ".[dev]"`, `py -3 -m ruff check deskpanel tests`, `py -3 -m unittest discover -s tests -v`, and `node --check` on the files in `deskpanel/web/`. CI also verifies that the installed `deskpanel` command starts.
+On Windows, create and activate a virtual environment before installing development tools:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+```
+
+`make check` runs Ruff, the unit tests, Python syntax compilation and JavaScript syntax checks. On Windows, run `python -m ruff check deskpanel tests`, `python -m unittest discover -s tests -v`, and `node --check` on the files in `deskpanel/web/`. CI also verifies that the installed `deskpanel` command starts.
 
 ## Contributing
 

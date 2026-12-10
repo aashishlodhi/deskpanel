@@ -15,9 +15,11 @@ Installers should be tested on clean operating-system installations. `setup.sh` 
 1. Update `__version__` in `deskpanel/__init__.py` and add a matching section to `CHANGELOG.md`. Changes made after an existing tag require a new version before PyPI publication; do not republish v1.0.0.
 2. Install development tools and run `make check`. Verify a local package install and build:
    ```bash
-   python3 -m pip install -e ".[dev]"
-   python3 -m pip install build
-   python3 -m build --sdist --wheel
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -e ".[dev]" build
+   make check
+   python -m build --sdist --wheel
    ```
 3. Commit the changes. When ready and explicitly approved, create and push a version tag matching `__version__`, for example:
    ```bash
@@ -29,7 +31,7 @@ Installers should be tested on clean operating-system installations. `setup.sh` 
 
 ## Optional: PyPI
 
-The package is already `pip`-installable (`pip install .`, console script `deskpanel`). To publish, create a PyPI project, add a Trusted Publisher for this repo, and add a `pypa/gh-action-pypi-publish` step to `release.yml`. The name `deskpanel` may be taken; check before announcing `pipx install`.
+The package is pip-installable and provides the `deskpanel` console command. For end users, recommend `pipx install deskpanel` after publication so it is isolated from system Python; do not recommend `pip install` into an OS-managed interpreter. To publish, create a PyPI project, add a Trusted Publisher for this repo, and add a `pypa/gh-action-pypi-publish` step to `release.yml`. The name `deskpanel` may be taken; check availability before announcing the install command.
 
 ## Regenerating screenshots
 
