@@ -56,6 +56,12 @@ try {
   New-Item -ItemType Directory -Path $Dest -Force | Out-Null
   Copy-Item -Path $sourcePackage -Destination $Dest -Recurse -Force
 
+  Write-Host "==> Installing Windows IANA time-zone data"
+  & $py @($pyArgs) -m pip install --user "tzdata>=2024.1"
+  if ($LASTEXITCODE -ne 0) {
+    throw "Could not install the required time-zone data. Ensure pip and internet access are available, then retry."
+  }
+
   Write-Host "==> Installing the login item (starts automatically, no window)"
   Set-Location $Dest
   & $py @($pyArgs) -m deskpanel --install

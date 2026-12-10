@@ -1,6 +1,6 @@
 # Contributing
 
-Zero runtime dependencies is a feature: please keep it that way (standard library only, Python 3.9+; no build step for the web UI).
+The macOS and Linux runtime uses only the Python standard library. Windows additionally needs the `tzdata` package because Python does not ship an IANA time-zone database there; keep other runtime dependencies out.
 
 Install the local package and the development-only linter in an isolated environment:
 

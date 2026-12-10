@@ -3,13 +3,12 @@
 <p align="center"><b>Turn a spare phone into a desk panel for your Mac.</b><br>
 Works with macOS, Windows and Linux.<br>
 Live stats · one-tap shortcuts · music · focus timer · world clocks.<br>
-Zero dependencies. No cloud. No account.</p>
+No cloud. No account. No third-party runtime dependencies on macOS or Linux.</p>
 
 <p align="center">
 <a href="https://github.com/aashishlodhi/deskpanel/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/aashishlodhi/deskpanel/actions/workflows/ci.yml/badge.svg"></a>
 <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue">
 <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
-<img alt="Dependencies 0" src="https://img.shields.io/badge/dependencies-0-brightgreen">
 </p>
 
 <p align="center"><img src="docs/demo.gif" alt="DeskPanel tour" width="720"></p>
@@ -19,7 +18,7 @@ Works in landscape (side bar) and portrait (bottom bar).
 
 ## Overview
 
-DeskPanel runs on your computer and serves a local web dashboard to a phone on the same Wi-Fi network. It uses Python's standard library for the server and system integrations, with a static HTML, CSS and JavaScript interface. It has no third-party runtime dependencies. See [the architecture notes](docs/ARCHITECTURE.md) for the module layout and design.
+DeskPanel runs on your computer and serves a local web dashboard to a phone on the same Wi-Fi network. It uses Python's standard library for the server and system integrations, with a static HTML, CSS and JavaScript interface. macOS and Linux need no third-party runtime packages; Windows uses `tzdata` for IANA time-zone validation. See [the architecture notes](docs/ARCHITECTURE.md) for the module layout and design.
 
 ## Why
 
@@ -61,6 +60,8 @@ python3 -m deskpanel --url       # print the phone address
 (on Windows use `python` or `py -3` instead of `python3`)
 
 Requires Python 3.9+. macOS: `xcode-select --install`. Windows: python.org or the Microsoft Store. Windows will ask about the firewall the first time: allow **Private networks**.
+
+On Windows, the PowerShell installer adds the `tzdata` package needed to validate IANA world-clock time zones. For a manual install, run `py -3 -m pip install .` from the project directory first; this installs `tzdata` automatically on Windows.
 
 ## What works where
 

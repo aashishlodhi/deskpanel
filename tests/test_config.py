@@ -5,6 +5,10 @@ from deskpanel import config
 
 
 class ConfigTests(unittest.TestCase):
+    def test_default_config_is_valid(self):
+        _, errs = config.clean_config(config.default_config())
+        self.assertFalse(errs, errs)
+
     def test_rejects_bad_urls(self):
         for u in ("javascript:alert(1)", "file:///etc/passwd", "ftp://x"):
             cfg, errs = config.clean_config({"shortcuts": [{"label": "x", "type": "url", "url": u}]})
