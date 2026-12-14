@@ -55,6 +55,7 @@ Both install a login item, so DeskPanel starts by itself and no terminal window 
 git clone https://github.com/aashishlodhi/deskpanel && cd deskpanel
 python3 -m deskpanel --demo      # look around with fake data (nothing is executed)
 python3 -m deskpanel --install   # start at login
+python3 -m deskpanel --no-keep-awake --install  #start at login with its sleep-prevention feature disabled
 python3 -m deskpanel --url       # print the phone address
 ```
 (on Windows use `python` or `py -3` instead of `python3`)
